@@ -152,8 +152,8 @@
       ['2033', 'Referência' + (red ? ' −' + red + '%' : ''), 'Integral' + (red ? ' −' + red + '%' : ''), 'Extintos', 'ICMS e ISS deixam de existir.'],
     ];
     if (red === 100) lin.forEach(function (l, i) { if (i > 0) { l[1] = pct(0); l[2] = pct(0); } });
-    return '<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Ano</th><th>CBS</th><th>IBS</th><th>ICMS / ISS</th><th>Observação</th></tr></thead><tbody>' +
-      lin.map(function (l) { return '<tr><td class="m">' + l[0] + '</td><td class="n">' + l[1] + '</td><td class="n">' + l[2] + '</td><td>' + l[3] + '</td><td><small>' + esc(l[4]) + '</small></td></tr>'; }).join('') +
+    return '<div class="tabela-wrap"><table class="tabela cards"><thead><tr><th>Ano</th><th>CBS</th><th>IBS</th><th>ICMS / ISS</th><th>Observação</th></tr></thead><tbody>' +
+      lin.map(function (l) { return '<tr><td class="m titulo-card">' + l[0] + '</td><td class="n" data-l="CBS">' + l[1] + '</td><td class="n" data-l="IBS">' + l[2] + '</td><td data-l="ICMS / ISS">' + l[3] + '</td><td class="obs">' + (l[4] ? '<small>' + esc(l[4]) + '</small>' : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
       '<p class="dica">As alíquotas de referência de 2029 em diante ainda serão fixadas por resolução do Senado Federal. "Referência" e "A fixar" indicam que o percentual ainda não foi publicado; a redução do produto continua valendo sobre ele. A redução de ICMS e ISS segue o art. 128 do ADCT (EC 132/2023).</p>';
   }
@@ -244,8 +244,8 @@
       '<h3 class="secao">Enquadramento nos anexos da LC 214/2025</h3>' + blocoEnquadramentos(e) +
       '<h3 class="secao">Outras reduções para serviços (dependem da atividade ou do prestador)</h3>' +
       '<p class="dica" style="margin-top:0">Estas classificações não dependem só da NBS: valem conforme quem presta o serviço ou a atividade exercida, por exemplo profissões intelectuais com conselho profissional, hotelaria ou bares e restaurantes. Verifique se o seu caso se enquadra.</p>' +
-      '<div class="tabela-wrap"><table class="tabela"><thead><tr><th>cClassTrib</th><th>CST</th><th>Descrição</th><th>Redução</th></tr></thead><tbody>' +
-      outras.map(function (x) { return '<tr><td class="m">' + x.c + '</td><td class="m">' + x.cst + '</td><td>' + esc(x.n) + (x.lc ? '<small>' + esc(x.lc) + '</small>' : '') + '</td><td class="n">' + (x.rc === 100 ? 'Zero' : x.rc + '%') + (x.ri !== x.rc ? '<small>IBS ' + x.ri + '%</small>' : '') + '</td></tr>'; }).join('') +
+      '<div class="tabela-wrap"><table class="tabela cards"><thead><tr><th>cClassTrib</th><th>CST</th><th>Descrição</th><th>Redução</th></tr></thead><tbody>' +
+      outras.map(function (x) { return '<tr><td class="m titulo-card">' + x.c + '</td><td class="m" data-l="CST">' + x.cst + '</td><td class="desc">' + esc(x.n) + (x.lc ? '<small>' + esc(x.lc) + '</small>' : '') + '</td><td class="n" data-l="Redução">' + (x.rc === 100 ? 'Zero' : x.rc + '%') + (x.ri !== x.rc ? '<small>IBS ' + x.ri + '%</small>' : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
       '<h3 class="secao">Alíquotas de 2026 a 2033</h3>' + tabelaAnos(red, false);
     return h + '</div>';
@@ -308,15 +308,17 @@
   /* ---------------- abas e rotas ---------------- */
   function mostraAba(aba) {
     $$('.aba').forEach(function (s) { s.hidden = s.id !== 'aba-' + aba; });
-    $$('.nav a[data-aba]').forEach(function (a) { var on = a.dataset.aba === aba; a.classList.toggle('ativo', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('a[data-aba]').forEach(function (a) { var on = a.dataset.aba === aba; a.classList.toggle('ativo', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.classList.remove('menu-aberto');
     $('#btnMenu').setAttribute('aria-expanded', 'false');
     if (aba === 'tabela') montaTabela();
     if (aba === 'simular') simular();
+    if (aba === 'preco') calculaPreco();
+    if (aba === 'beneficios') montaBenef();
   }
   function rota() {
     var h = decodeURIComponent(location.hash.replace(/^#/, ''));
-    var m = h.match(/^(ncm|nbs|simular|tabela)(?:\/(\d+))?(?:\?q=(.*))?$/);
+    var m = h.match(/^(ncm|nbs|beneficios|simular|preco|tabela)(?:\/(\d+))?(?:\?q=(.*))?$/);
     if (!m) { mostraAba('ncm'); return; }
     mostraAba(m[1]);
     if (m[2]) {
@@ -330,7 +332,7 @@
     }
   }
   window.addEventListener('popstate', rota);
-  $$('.nav a[data-aba]').forEach(function (a) {
+  $$('a[data-aba]').forEach(function (a) {
     a.addEventListener('click', function (ev) { ev.preventDefault(); history.pushState(null, '', '#' + a.dataset.aba); rota(); window.scrollTo(0, 0); });
   });
   $('.marca').addEventListener('click', function (ev) { ev.preventDefault(); history.pushState(null, '', '#ncm'); rota(); window.scrollTo(0, 0); });
@@ -343,8 +345,8 @@
     var f = norm(filtro || '');
     var linhas = RG.classes.filter(function (x) { return !f || norm(x.c + ' ' + x.cst + ' ' + x.n + ' ' + x.t + ' ' + x.cstd).indexOf(f) >= 0; });
     $('#tabCclass tbody').innerHTML = linhas.map(function (x) {
-      return '<tr><td class="m">' + x.c + '</td><td class="m">' + x.cst + '</td><td>' + esc(x.n) + '<small>' + esc(x.cstd) + (x.lc ? ' · ' + esc(x.lc) : '') + '</small></td>' +
-        '<td class="n">' + (x.rc ? x.rc + '%' : '—') + '</td><td class="n">' + (x.ri ? x.ri + '%' : '—') + '</td><td>' + esc(x.nom || '') + '</td></tr>';
+      return '<tr><td class="m titulo-card">' + x.c + '</td><td class="m" data-l="CST">' + x.cst + '</td><td class="desc">' + esc(x.n) + '<small>' + esc(x.cstd) + (x.lc ? ' · ' + esc(x.lc) : '') + '</small></td>' +
+        '<td class="n" data-l="Redução CBS">' + (x.rc ? x.rc + '%' : '—') + '</td><td class="n" data-l="Redução IBS">' + (x.ri ? x.ri + '%' : '—') + '</td><td data-l="Nomenclatura">' + esc(x.nom || '') + '</td></tr>';
     }).join('') || '<tr><td colspan="6">Nenhuma classificação encontrada.</td></tr>';
   }
   $('#buscaTabela').addEventListener('submit', function (ev) { ev.preventDefault(); });
@@ -405,6 +407,167 @@
       '</div>' +
       '<div class="nota info">Em 2026, a CBS (0,9%) e o IBS (0,1%) de teste aparecem riscados e não entram no total: o recolhimento é dispensado para quem cumprir as obrigações acessórias e, se houver recolhimento, ele é compensado com PIS e Cofins (art. 348 da LC 214/2025). Essas alíquotas de teste não se aplicam ao Simples Nacional. Em 2027, a CBS é a alíquota de referência menos 0,1 ponto percentual (art. 347) e o IBS é de 0,05% estadual + 0,05% municipal (art. 344), ambos com a redução do produto ou serviço. A simulação não considera créditos, ICMS, ISS, IPI nem a diferença de base de cálculo entre os tributos.</div>';
   }
+
+  /* ---------------- benefícios: todas as possibilidades ---------------- */
+  var filtroBenef = 'todos';
+  function ehNbs(raw) { return raw.length && /^1\./.test(raw[0]); }
+  function linkCodigo(raw, nbs) {
+    var d = soDig(raw);
+    var href = nbs ? (d.length === 9 ? '#nbs/' + d : '#nbs?q=' + encodeURIComponent(raw)) : (d.length === 8 ? '#ncm/' + d : '#ncm?q=' + encodeURIComponent(raw));
+    var rot = /^\d{2}$/.test(raw) ? 'Cap. ' + raw : raw;
+    return '<a class="chip" href="' + href + '">' + esc(rot) + '</a>';
+  }
+  function montaBenef() {
+    var q = norm($('#buscaBenef').q.value || '').trim();
+    var ordem = Object.keys(ANX).sort(function (a, b) { return ANX[b].r - ANX[a].r; });
+    var h = '', total = 0;
+    ordem.forEach(function (k) {
+      var a = ANX[k], cl = classe(a.c);
+      var itens = [];
+      REG.forEach(function (r, idx) { if (r[0] === k) itens.push(r); });
+      var nbs = itens.length && itens.every(function (r) { return ehNbs(r[3]); });
+      var misto = !nbs && itens.some(function (r) { return ehNbs(r[3]); });
+      if (filtroBenef === 'zero' && a.r !== 100) return;
+      if (filtroBenef === 'reduz' && a.r === 100) return;
+      if (filtroBenef === 'is') return;
+      var cab = norm(nomeAnexo(k) + ' ' + a.t + ' ' + a.c);
+      var vis = itens.filter(function (r) {
+        var tNbs = ehNbs(r[3]);
+        if (filtroBenef === 'ncm' && tNbs) return false;
+        if (filtroBenef === 'nbs' && !tNbs) return false;
+        return !q || cab.indexOf(q) >= 0 || norm(r[1] + ' ' + r[2] + ' ' + r[3].join(' ') + ' ' + soDig(r[3].join(' '))).indexOf(q) >= 0;
+      });
+      if (!vis.length) return;
+      total += vis.length;
+      var qtdCod = vis.reduce(function (s, r) { return s + r[5]; }, 0);
+      h += '<details class="anexo"' + (q || filtroBenef !== 'todos' ? ' open' : '') + '><summary>' +
+        '<div class="anx-tit"><span class="anx-num">' + esc(nomeAnexo(k).replace('LC 214/2025, ', '')) + '</span><b>' + esc(a.t) + '</b></div>' +
+        '<div class="anx-meta">' + (/^Art\. 133/.test(k) ? '<span class="tag cond">Condicionada · −60%</span>' : tagReducao(a.r)) +
+        '<span>CST <strong>' + esc(cl.cst) + '</strong></span><span>cClassTrib <strong>' + esc(a.c) + '</strong></span>' +
+        '<span>' + vis.length + ' ' + (vis.length > 1 ? 'itens' : 'item') + ' · ' + qtdCod.toLocaleString('pt-BR') + ' ' + (nbs ? 'NBS' : misto ? 'códigos' : 'NCM') + '</span></div>' +
+        '<svg class="ic seta" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="anx-itens">' +
+        (a.v && a.v.length ? '<p class="var">Variante: cClassTrib <b>' + esc(a.v[0]) + '</b> — ' + esc(a.v[1]) + '.</p>' : '') +
+        vis.map(function (r) {
+          var tNbs = ehNbs(r[3]);
+          return '<div class="anx-item"><span class="anx-it">' + (/^Art/.test(k) ? '' : 'Item ') + esc(r[1]) + '</span><div><p>' + esc(r[2]) + '</p>' +
+            '<div class="chips">' + r[3].map(function (c) { return linkCodigo(c, tNbs); }).join('') + '</div>' +
+            (r[4].length ? '<div class="chips exc"><span>Exceto:</span>' + r[4].map(function (c) { return '<span class="chip off">' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
+            '</div><span class="anx-qtd">' + r[5].toLocaleString('pt-BR') + '<small>' + (tNbs ? 'NBS' : 'NCM') + '</small></span></div>';
+        }).join('') + '</div></details>';
+    });
+    if (filtroBenef === 'todos' || filtroBenef === 'is' || filtroBenef === 'ncm') {
+      var isVis = RG.is.filter(function (s) { return !q || norm('imposto seletivo ' + s[0] + ' ' + s[1] + ' ' + s[2].join(' ') + ' ' + soDig(s[2].join(' '))).indexOf(q) >= 0; });
+      if (isVis.length) {
+        total += isVis.length;
+        h += '<details class="anexo is"' + (q || filtroBenef !== 'todos' ? ' open' : '') + '><summary>' +
+          '<div class="anx-tit"><span class="anx-num">Anexo XVII</span><b>Bens sujeitos ao Imposto Seletivo</b></div>' +
+          '<div class="anx-meta"><span class="tag is">Imposto Seletivo</span><span>A partir de 2027</span><span>' + isVis.length + ' grupos · ' + isVis.reduce(function (s, x) { return s + x[4]; }, 0) + ' NCM</span></div>' +
+          '<svg class="ic seta" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="anx-itens">' +
+          '<p class="var">' + esc(RG.is_ressalva) + '</p>' +
+          isVis.map(function (s) {
+            return '<div class="anx-item"><span class="anx-it">IS</span><div><p>' + esc(s[0]) + (s[1] ? ' — ' + esc(s[1]) : '') + '</p>' +
+              '<div class="chips">' + s[2].map(function (c) { return linkCodigo(c, false); }).join('') + '</div>' +
+              (s[3].length ? '<div class="chips exc"><span>Exceto:</span>' + s[3].map(function (c) { return '<span class="chip off">' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
+              '</div><span class="anx-qtd">' + s[4] + '<small>NCM</small></span></div>';
+          }).join('') + '</div></details>';
+      }
+    }
+    $('#resBenef').innerHTML = (total ? '<div class="lista-cab"><span><b>' + total + '</b> ' + (total > 1 ? 'itens' : 'item') + ' de benefício' + (q ? ' para <b>' + esc($('#buscaBenef').q.value) + '</b>' : '') + '</span><span>toque no anexo para abrir</span></div>' : '') +
+      (h || '<div class="vazio">Nenhum item encontrado com esse filtro.</div>');
+  }
+  $('#buscaBenef').addEventListener('submit', function (ev) { ev.preventDefault(); });
+  $('#buscaBenef').q.addEventListener('input', montaBenef);
+  $('#filtrosBenef').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    filtroBenef = b.dataset.f;
+    $$('#filtrosBenef button').forEach(function (x) { x.classList.toggle('ativo', x === b); });
+    montaBenef();
+  });
+  $('#resBenef').addEventListener('click', function (ev) {
+    var a = ev.target.closest('a.chip'); if (!a) return;
+    ev.preventDefault(); history.pushState(null, '', a.getAttribute('href')); rota(); window.scrollTo(0, 0);
+  });
+
+  /* ---------------- simulador de preço de venda ---------------- */
+  var fp = $('#formPreco');
+  function linhaDl(rot, val, cls) { return '<dt' + (cls ? ' class="' + cls + '"' : '') + '>' + rot + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</dd>'; }
+  function calculaPreco() {
+    var servico = fp.tipo.value === 'servico';
+    var custo = numBR(fp.custo.value), m = numBR(fp.margem.value) / 100, d = numBR(fp.desp.value) / 100, ic = numBR(fp.icms.value) / 100;
+    var red = +fp.red.value, f = 1 - red / 100, nc = fp.regime.value === 'nc';
+    var ref = numBR(fp.refcbs.value) || REF_CBS;
+    var aPis = nc ? 0.0165 : 0.0065, aCof = nc ? 0.076 : 0.03;
+    var nomeImp = servico ? 'ISS' : 'ICMS';
+    var div26 = 1 - (ic + aPis + aCof + m + d), div27 = 1 - (ic + m + d);
+    if (custo <= 0) { $('#resPreco').innerHTML = '<div class="vazio">Informe o custo unitário para calcular.</div>'; return; }
+    if (div26 <= 0 || div27 <= 0) { $('#resPreco').innerHTML = '<div class="vazio">A soma de margem, despesas e impostos chegou a 100% ou mais do preço. Reduza algum dos percentuais.</div>'; return; }
+
+    // 2026: tributos por dentro do preço; CBS/IBS de teste destacados (compensáveis/dispensados — art. 348)
+    var p26 = custo / div26;
+    var icms26 = p26 * ic, pis26 = p26 * aPis, cof26 = p26 * aCof, desp26 = p26 * d, luc26 = p26 * m;
+    var base26 = p26 - icms26 - pis26 - cof26;
+    var cbsT = base26 * 0.009 * f, ibsT = base26 * 0.001 * f;
+
+    // 2027: sem PIS/Cofins; CBS/IBS por fora, base sem ICMS/ISS (art. 12, §2º, V)
+    var p27 = custo / div27;
+    var icms27 = p27 * ic, desp27 = p27 * d, luc27 = p27 * m;
+    var base27 = p27 - icms27;
+    var aCbs = (ref - 0.1) * f / 100, aIbs = 0.001 * f;
+    var cbs27 = base27 * aCbs, ibs27 = base27 * aIbs;
+    var tot27 = p27 + cbs27 + ibs27;
+    var varCli = (tot27 - p26) / p26 * 100;
+
+    $('#resPreco').innerHTML =
+      '<div class="resumo resumo-3">' +
+      '<div class="num"><span>Preço em 2026</span><b>' + brl(p26) + '</b><small>valor da nota, tributos por dentro</small></div>' +
+      '<div class="num destaque"><span>Preço em 2027</span><b>' + brl(p27) + '</b><small>+ CBS e IBS destacados = ' + brl(tot27) + ' ao cliente</small></div>' +
+      '<div class="num"><span>Cliente paga</span><b>' + (varCli >= 0 ? '+' : '−') + pct(Math.abs(varCli), 1) + '</b><small>' + (varCli >= 0 ? 'a mais' : 'a menos') + ' em 2027, com a mesma margem</small></div>' +
+      '</div>' +
+      '<div class="comp">' +
+      '<div class="ano"><h4>2026</h4><dl>' +
+      linhaDl('Custo', brl(custo)) +
+      linhaDl(nomeImp + ' (' + pct(ic * 100) + ')', brl(icms26)) +
+      linhaDl('PIS (' + pct(aPis * 100) + ')', brl(pis26)) +
+      linhaDl('Cofins (' + pct(aCof * 100) + ')', brl(cof26)) +
+      linhaDl('Despesas (' + pct(d * 100) + ')', brl(desp26)) +
+      linhaDl('Lucro (' + pct(m * 100) + ')', brl(luc26)) +
+      linhaDl('Preço de venda', brl(p26), 'total') +
+      linhaDl('CBS teste (' + pct(0.9 * f) + ')', '<span class="riscado">' + brl(cbsT) + '</span>') +
+      linhaDl('IBS teste (' + pct(0.1 * f) + ')', '<span class="riscado">' + brl(ibsT) + '</span>') +
+      '</dl></div>' +
+      '<div class="ano"><h4>2027</h4><dl>' +
+      linhaDl('Custo', brl(custo)) +
+      linhaDl(nomeImp + ' (' + pct(ic * 100) + ')', brl(icms27)) +
+      linhaDl('PIS e Cofins', 'extintos') +
+      linhaDl('Despesas (' + pct(d * 100) + ')', brl(desp27)) +
+      linhaDl('Lucro (' + pct(m * 100) + ')', brl(luc27)) +
+      linhaDl('Preço de venda', brl(p27), 'total') +
+      linhaDl('CBS (' + pct(aCbs * 100) + ')', '+ ' + brl(cbs27)) +
+      linhaDl('IBS (' + pct(aIbs * 100) + ')', '+ ' + brl(ibs27)) +
+      linhaDl('Total ao cliente', brl(tot27), 'total') +
+      '</dl></div>' +
+      '</div>' +
+      '<div class="nota info"><b>Como o cálculo é feito.</b> Em 2026, o preço é obtido pelo divisor <code>custo ÷ (1 − ' + nomeImp + ' − PIS − Cofins − despesas − margem)</code>. A CBS e o IBS de teste aparecem riscados porque são dispensados para quem cumpre as obrigações acessórias ou compensados com PIS e Cofins (art. 348). Em 2027, o preço é <code>custo ÷ (1 − ' + nomeImp + ' − despesas − margem)</code>, e a CBS e o IBS entram por fora, sobre o preço sem o ' + nomeImp + ' (art. 12, § 2º, da LC 214/2025)' + (red ? ', com redução de ' + red + '%' : '') + '. A simulação não considera créditos de CBS e IBS do cliente, substituição tributária, IPI nem benefícios de ICMS.</div>';
+  }
+  fp.addEventListener('submit', function (ev) { ev.preventDefault(); });
+  fp.addEventListener('input', function (ev) {
+    if (ev.target === fp.codigo) {
+      var r = reducaoDoCodigo(fp.codigo.value);
+      $('#precoCodigoInfo').textContent = r ? r.txt : (soDig(fp.codigo.value).length >= 8 ? 'Código não encontrado.' : '');
+      if (r) fp.red.value = String(r.red);
+    }
+    calculaPreco();
+  });
+  fp.addEventListener('change', function (ev) {
+    if (ev.target.name === 'tipo') {
+      var serv = fp.tipo.value === 'servico';
+      $('#rotIcms').textContent = serv ? 'Alíquota de ISS (%)' : 'Alíquota de ICMS (%)';
+      if (serv && fp.icms.value === '19') fp.icms.value = '5';
+      if (!serv && fp.icms.value === '5') fp.icms.value = '19';
+      fp.codigo.placeholder = serv ? 'Ex.: 1.2301.23.00' : 'Ex.: 1905.90.10';
+    }
+    calculaPreco();
+  });
 
   /* ---------------- início ---------------- */
   $('#metaNcm').textContent = RG.meta.ncm_ato + ', ' + RG.meta.ncm_vig.toLowerCase();

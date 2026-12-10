@@ -39,6 +39,6 @@ python -I ferramentas\build.py ferramentas .
 
 ## Limites conhecidos
 
-- O enquadramento é feito pelo código: itens com condições (destinação, registro na Anvisa, "em conformidade com a legislação específica" etc.) aparecem como possíveis, e a conferência é do contador.
+- O enquadramento é feito pelo código: itens com condições (destinação, registro na Anvisa, "em conformidade com a legislação específica" etc.) aparecem como possíveis, e a classificação final fica a cargo da empresa.
 - Reduções por atividade ou prestador (profissões intelectuais, hotelaria, bares e restaurantes etc.) aparecem como lista de referência na consulta de NBS, sem vínculo automático com o código.
 - As alíquotas de 2029 em diante ainda dependem de resolução do Senado. O site mostra "a fixar" em vez de estimar.

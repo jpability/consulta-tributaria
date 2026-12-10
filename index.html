@@ -31,7 +31,9 @@
       <nav class="nav" id="nav" aria-label="Consultas">
         <a href="#ncm" data-aba="ncm" class="ativo">Produtos <small>NCM</small></a>
         <a href="#nbs" data-aba="nbs">Serviços <small>NBS</small></a>
-        <a href="#simular" data-aba="simular">Simulador</a>
+        <a href="#beneficios" data-aba="beneficios">Benefícios</a>
+        <a href="#simular" data-aba="simular">Carga tributária</a>
+        <a href="#preco" data-aba="preco">Preço de venda</a>
         <a href="#tabela" data-aba="tabela">Tabela CST</a>
       </nav>
       <div class="acoes">
@@ -104,6 +106,30 @@
       <div class="container"><div class="resultado" id="res-nbs" aria-live="polite"></div></div>
     </section>
 
+    <!-- ============ BENEFÍCIOS (todas as possibilidades) ============ -->
+    <section class="aba" id="aba-beneficios" hidden>
+      <div class="hero compacto">
+        <div class="container">
+          <span class="sobre">Todas as possibilidades</span>
+          <h1>Benefícios da LC 214/2025</h1>
+          <p class="sub">Todos os anexos e artigos com alíquota zero ou reduzida de CBS e IBS, item por item, com os códigos NCM ou NBS citados na lei, o CST e o cClassTrib. Também mostra os produtos sujeitos ao Imposto Seletivo. Toque em um código para abrir a consulta.</p>
+          <form class="busca curta" id="buscaBenef">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="search" name="q" placeholder="Filtrar por palavra, código ou anexo" aria-label="Filtrar benefícios">
+          </form>
+          <div class="filtros" id="filtrosBenef" role="group" aria-label="Filtrar por tratamento">
+            <button type="button" data-f="todos" class="ativo">Todos</button>
+            <button type="button" data-f="zero">Alíquota zero</button>
+            <button type="button" data-f="reduz">Alíquota reduzida</button>
+            <button type="button" data-f="ncm">Produtos (NCM)</button>
+            <button type="button" data-f="nbs">Serviços (NBS)</button>
+            <button type="button" data-f="is">Imposto Seletivo</button>
+          </div>
+        </div>
+      </div>
+      <div class="container"><div class="resultado" id="resBenef"></div></div>
+    </section>
+
     <!-- ============ SIMULADOR ============ -->
     <section class="aba" id="aba-simular" hidden>
       <div class="hero compacto">
@@ -152,6 +178,71 @@
       </div>
     </section>
 
+    <!-- ============ PREÇO DE VENDA ============ -->
+    <section class="aba" id="aba-preco" hidden>
+      <div class="hero compacto">
+        <div class="container">
+          <span class="sobre">Simulador</span>
+          <h1>Preço de venda na Reforma</h1>
+          <p class="sub">Calcule o preço de venda de 2026 e de 2027 mantendo a mesma margem de lucro. Em 2027, PIS e Cofins deixam de existir, e a CBS e o IBS são cobrados por fora do preço, sobre uma base que não inclui ICMS e ISS (art. 12, § 2º, da LC 214/2025).</p>
+        </div>
+      </div>
+      <div class="container">
+        <div class="sim">
+          <form class="painel sim-form" id="formPreco">
+            <h2 class="painel-tit">Dados do item</h2>
+            <div class="segmento" role="radiogroup" aria-label="Tipo de item">
+              <label><input type="radio" name="tipo" value="produto" checked><span>Produto (ICMS)</span></label>
+              <label><input type="radio" name="tipo" value="servico"><span>Serviço (ISS)</span></label>
+            </div>
+            <label>Custo unitário (R$)
+              <input type="text" inputmode="decimal" name="custo" value="100,00">
+              <small>Custo de compra ou produção, sem os impostos que você recupera como crédito.</small>
+            </label>
+            <div class="duas">
+              <label>Margem de lucro (%)
+                <input type="text" inputmode="decimal" name="margem" value="20">
+              </label>
+              <label>Despesas sobre a venda (%)
+                <input type="text" inputmode="decimal" name="desp" value="10">
+              </label>
+            </div>
+            <small class="ajuda">Os dois percentuais são sobre o preço de venda. Em despesas entram comissões, frete, IRPJ/CSLL e outras despesas que você calcula sobre a venda.</small>
+            <label><span id="rotIcms">Alíquota de ICMS (%)</span>
+              <input type="text" inputmode="decimal" name="icms" value="19">
+              <small>Informe a alíquota efetiva da sua operação. ICMS e ISS seguem iguais em 2026, 2027 e 2028.</small>
+            </label>
+            <label>NCM ou NBS (opcional)
+              <input type="text" name="codigo" placeholder="Ex.: 1905.90.10">
+              <small id="precoCodigoInfo"></small>
+            </label>
+            <label>Redução da CBS e do IBS
+              <select name="red">
+                <option value="0">Sem redução (tributação integral)</option>
+                <option value="30">Redução de 30%</option>
+                <option value="40">Redução de 40%</option>
+                <option value="50">Redução de 50%</option>
+                <option value="60">Redução de 60%</option>
+                <option value="70">Redução de 70%</option>
+                <option value="80">Redução de 80%</option>
+                <option value="100">Alíquota zero (redução de 100%)</option>
+              </select>
+            </label>
+            <label>Regime do PIS e da Cofins em 2026
+              <select name="regime">
+                <option value="nc">Não cumulativo (Lucro Real) — 9,25%</option>
+                <option value="cu">Cumulativo (Lucro Presumido) — 3,65%</option>
+              </select>
+            </label>
+            <label>Alíquota de referência da CBS em 2027 (%)
+              <input type="text" inputmode="decimal" name="refcbs" value="11,3">
+            </label>
+          </form>
+          <div class="sim-res" id="resPreco" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ TABELA ============ -->
     <section class="aba" id="aba-tabela" hidden>
       <div class="hero compacto">
@@ -166,13 +257,23 @@
         </div>
       </div>
       <div class="container">
-        <div class="tabela-wrap alta"><table class="tabela" id="tabCclass">
+        <div class="tabela-wrap alta"><table class="tabela cards" id="tabCclass">
           <thead><tr><th>cClassTrib</th><th>CST</th><th>Descrição</th><th class="n">Red. CBS</th><th class="n">Red. IBS</th><th>Nomenclatura</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </div>
     </section>
   </main>
+
+  <!-- barra de navegação inferior (celular) -->
+  <nav class="nav-baixo" aria-label="Navegação">
+    <a href="#ncm" data-aba="ncm"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Produtos</span></a>
+    <a href="#nbs" data-aba="nbs"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>Serviços</span></a>
+    <a href="#beneficios" data-aba="beneficios"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><span>Benefícios</span></a>
+    <a href="#simular" data-aba="simular"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Carga</span></a>
+    <a href="#preco" data-aba="preco"><svg class="ic" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Preço</span></a>
+    <a href="#tabela" data-aba="tabela"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span>Tabela</span></a>
+  </nav>
 
   <footer class="rodape">
     <div class="container rodape-in">
@@ -186,7 +287,7 @@
       </div>
       <div class="rod-col">
         <h4>Aviso</h4>
-        <p>Consulta informativa. O enquadramento final depende da descrição exata do produto ou serviço e das condições de cada item da lei. A classificação fica a cargo da empresa e do contador.</p>
+        <p>Consulta informativa. O enquadramento final depende da descrição exata do produto ou serviço e das condições de cada item da lei. A classificação fica a cargo da empresa.</p>
       </div>
     </div>
     <div class="container rod-base">© <span id="ano"></span> Ability · Base de dados de 10/12/2026</div>

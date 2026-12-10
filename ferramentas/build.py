@@ -25,7 +25,7 @@ folhas = sorted(c for c in nos if len(c) == 8)
 # ---------- regras dos anexos ----------
 regras = []
 for i, (anx, item, desc, inc, exc, ress) in enumerate(rg.R):
-    regras.append({'a': anx, 'i': item, 'd': desc, 'inc': [dig(c) for c in inc], 'exc': [dig(c) for c in exc], 'r': ress, 'raw': inc})
+    regras.append({'a': anx, 'i': item, 'd': desc, 'inc': [dig(c) for c in inc], 'exc': [dig(c) for c in exc], 'r': ress, 'raw': inc, 'rawexc': exc})
 
 def casa(codigo, rgr):
     melhor = 0
@@ -109,7 +109,16 @@ for c in classes:
     })
 
 anexos_saida = {k: {'t': v['titulo'], 'c': v['cclass'], 'r': v['red'], 'v': list(v.get('variante') or [])} for k, v in rg.ANEXOS.items()}
-regras_saida = [[x['a'], x['i'], x['d']] for x in regras]
+qtd = [0] * len(regras)
+for it in ncm_saida:
+    for k in it[1]: qtd[k] += 1
+for it in nbs_saida:
+    for k in it[2]: qtd[k] += 1
+# [anexo, item, descrição, códigos (como na lei), exceções, qtd. de códigos vigentes enquadrados]
+regras_saida = [[x['a'], x['i'], x['d'], x['raw'], x['rawexc'], qtd[k]] for k, x in enumerate(regras)]
+is_qtd = [0] * len(IS)
+for it in ncm_saida:
+    if len(it) > 2: is_qtd[it[2]] += 1
 
 meta = {
     'ncm_ato': sx['Ato'], 'ncm_vig': sx['Data_Ultima_Atualizacao_NCM'],
@@ -123,7 +132,7 @@ def grava(nome, var, obj):
         f.write('window.' + var + '=' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n')
 grava('ncm.js', 'DADOS_NCM', {'hier': hier, 'itens': ncm_saida})
 grava('nbs.js', 'DADOS_NBS', nbs_saida)
-grava('regras.js', 'DADOS_REGRAS', {'anexos': anexos_saida, 'regras': regras_saida, 'is': [[s['d'], s['obs']] for s in IS], 'is_ressalva': rg.IS_RESSALVA, 'classes': cls_saida, 'meta': meta})
+grava('regras.js', 'DADOS_REGRAS', {'anexos': anexos_saida, 'regras': regras_saida, 'is': [[s['d'], s['obs'], rg.IS[k][1], rg.IS[k][2], is_qtd[k]] for k, s in enumerate(IS)], 'is_ressalva': rg.IS_RESSALVA, 'classes': cls_saida, 'meta': meta})
 print(json.dumps(meta, ensure_ascii=False, indent=1))
 for f in os.listdir(os.path.join(SITE, 'dados')):
     print(f, os.path.getsize(os.path.join(SITE, 'dados', f)))
